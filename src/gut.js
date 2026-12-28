@@ -60,7 +60,7 @@ function step(n){ G.step=n; $('#msg').classList.remove('on'); $('#digest').hidde
   if(n===2){ hide(); G.n=0; mission('음식물 덩어리 <b>가까이</b> 가서 소화액을 뿌리자'); ui(); }
   if(n===3){ G.trip=0; if(NU.filter(n=>n.on).length<NT) spawn(0,1.6,8); carryMsg(); }
   if(n===4){ mission('작은창자에 대해 알아낸 것을 확인하자'); quizRun(QS,()=>step(5)); }
-  if(n===5){ mission('작은창자 탐험 성공!'); card('작은창자 탐험 성공!','<p>작은창자는 소화액으로 음식물을 <b>더 잘게 분해</b>하고, 융털로 <b>영양소를 흡수</b>해. 흡수한 영양소는 혈액을 타고 온몸으로 가. 혈액을 온몸으로 보내는 곳은 어디일까?</p><p class="s">실제 작은창자는 어른이 6미터쯤이고, 융털은 1밀리미터도 안 될 만큼 작아. 영양소는 눈에 보이지 않아서 노란 알갱이로 나타냈어.</p>','이어서 심장으로 가기',()=>K.play('heart')); } }
+  if(n===5){ mission('작은창자 탐험 성공!'); card('작은창자 탐험 성공!','<p>작은창자는 소화액으로 음식물을 <b>더 잘게 분해</b>하고, 융털로 <b>영양소를 흡수</b>해. 흡수한 영양소는 융털 속 혈관으로 들어가 혈액을 타고 온몸으로 가. 우리도 그 혈액을 타 보자!</p><p class="s">실제 작은창자는 어른이 6미터쯤이고, 융털은 1밀리미터도 안 될 만큼 작아. 영양소는 눈에 보이지 않아서 노란 알갱이로 나타냈어.</p>','심장으로 가는 혈관 타기',K.next); } }
 function seen(){ mission(`노란 빛이 나는 곳 3군데에 가 보자 <b>${G.seen.size}/3</b>`); }
 function carryMsg(){ mission((G.carry?'<b>초록 빛</b>이 나는 융털에 영양소를 가져다주자':'떠다니는 <b>노란 영양소</b>를 모으자')+` <b>${G.trip}/${NT}</b>`); }
 function ui(){ $('#dc').textContent=`${G.n}/${CK.length}`; }
@@ -90,11 +90,10 @@ function anim(dt,T){
 let vc=0;
 return {root,bg:0x8a4334,fog:[0x9c5442,9,38],hemi:1.45,G,step,press,after,VI,NU,CK,samp,path,
  clamp:p=>A.visible?clampA(p):clampB(p),
- start(){ G.seen.clear(); near=-1; fade=0; ST.forEach(s=>s.col(0xffe27a)); resetFood(); A.visible=true; B.visible=false; hide(); rig.position.set(0,FLOOR,40); look.x=0; look.y=0; step(0); },
+ start(){ G.seen.clear(); near=-1; fade=0; ST.forEach(s=>s.col(0xffe27a)); resetFood(); hide(); step(1); },
  idle(){ G.step=-1; A.visible=false; B.visible=true; ST.forEach(s=>s.g.visible=false); hold(0); },
  tick(dt,T){ anim(dt,T); K.lamp.intensity=A.visible?0:20; for(const s of ST) s.b.visible=Math.hypot(rig.position.x-s.x,rig.position.z-s.z)>1.8;
    if(G.step===2){ const c=nearC(),b=$('#sprb'); b.classList.toggle('full',!!c); $('#dt').textContent=c?`남은 크기 ${'●'.repeat(c.hp)}`:G.n>=CK.length?'모두 잘게 분해했어':'덩어리를 찾아 가까이 가자'; } },
- vr:[{p:[samp[80].x,FLOOR,samp[80].z],h:'작은창자 속',t:['길고 구불구불한 길이야. 벽에 주름이 많고','주름마다 융털이 빽빽해.'],on(){G.step=-1;A.visible=true;B.visible=false;}},
-  {p:[0,FLOOR,4.6],h:'융털 숲',t:['훨씬 더 작아졌어. 융털 속에','가는 혈관이 보여.'],on(){G.step=-1;A.visible=false;B.visible=true;resetFood();}},
+ vr:[{p:[0,FLOOR,4.6],h:'융털 숲',t:['여기는 작은창자야. 융털 속에','가는 혈관이 보여.'],on(){G.step=-1;A.visible=false;B.visible=true;resetFood();}},
   {p:[0,FLOOR,4.2],h:'소화액 뿌리기',t:['앞에 있는 음식물 덩어리에','방아쇠를 당겨 소화액을 뿌리자.'],need:3,done:'잘게 분해됐어! 방아쇠: 심장으로 가기',on(){A.visible=false;B.visible=true;resetFood();},act(){hit(CK[0]);return true;}}] };
 }

@@ -61,13 +61,13 @@ function gasStep(dt,sp,T){ const inR=Math.max(0,sp),outR=Math.max(0,-sp), air=A.
 function blood(T){ if(!B.visible) return; for(let i=0;i<NC;i++){ const c=caps[i%6], t=((i*.618)%1+T*.045)%1; c.getPointAt(t,P); P.x+=Math.sin(i*7)*.12; P.y+=Math.cos(i*5)*.12; E.set(i+T*.6,i*2+T*.4,0); M4.compose(P,Q.setFromEuler(E),ONE); cells.setMatrixAt(i,M4); cells.setColorAt(i,tc.lerpColors(DARK,LITE,sm(.35,.65,t))); } cells.instanceMatrix.needsUpdate=true; cells.instanceColor.needsUpdate=true; }
 /* ---------- 살펴볼 곳, 나르기 ---------- */
 function mark(x,z,c){ const g=new THREE.Group(); g.position.set(x,FLOOR+.12,z); const r=new THREE.Mesh(new THREE.TorusGeometry(.95,.09,10,40),new THREE.MeshBasicMaterial({color:c})); r.rotation.x=Math.PI/2; const b=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,3.4,28,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false})); b.position.y=1.7; b.renderOrder=4; g.add(r,b); B.add(g); return {x,z,g,b,col(h){r.material.color.set(h);b.material.color.set(h);}}; }
-const ST=[{...mark(3,4.4,0xffe27a),n:'공기가 드나드는 길',t:'숨을 들이쉬면 코, 기관, 기관지를 지난 공기가 이 길로 들어와. 숨을 내쉬면 다시 이 길로 나가.'},
+const ST=[{...mark(3,4.4,0xffe27a),n:'공기가 드나드는 길',t:'숨을 들이쉬면 공기가 코, 기관, 기관지를 차례로 지나 이 길로 들어와. 숨을 내쉬면 다시 이 길로 나가.'},
  {...mark(-5.4,-.4,0xffe27a),n:'아주 얇은 벽',t:'폐 속에는 이런 작은 공기주머니가 아주 많아. 폐포라고 불러. 벽이 아주 얇아서 산소와 이산화 탄소가 지나다닐 수 있어.'},
  {...mark(3.4,-4.4,0xffe27a),n:'감싸고 있는 혈관',t:'벽 너머로 가는 혈관이 보이지? 어두운 붉은색 혈액이 여기서 산소를 받으면 밝은 붉은색으로 바뀌어.'}];
 const PA=mark(0,5.2,0x4fc3ff), PB=mark(0,-5.4,0xff6b6b);
 const hand=new THREE.Mesh(new THREE.SphereGeometry(.16,20,14),new THREE.MeshPhongMaterial({color:0x4fc3ff,emissive:0x1470b8,shininess:90})); hand.position.set(.34,-.3,-.85); hand.visible=false; cam.add(hand);
 const G={step:0,seen:new Set(),n:0,carry:0,trip:0}; const NB=5,NT=3;
-const QS=[{q:'숨을 들이쉴 때 공기가 지나가는 차례는?',a:['코 → 기관지 → 폐 → 기관','코 → 기관 → 기관지 → 폐','코 → 식도 → 위 → 폐'],c:1,h:'큰 길을 걷다가 두 갈래로 나뉘는 길을 만났지?'},
+const QS=[{q:'숨을 들이쉴 때 공기가 지나가는 차례는?',a:['코 → 기관지 → 폐 → 기관','코 → 기관 → 기관지 → 폐','코 → 식도 → 위 → 폐'],c:1,h:'공기가 드나드는 길에서 읽은 차례를 떠올려 봐.'},
  {q:'폐에서 혈액이 받아들이는 것은?',a:['산소','이산화 탄소','음식물'],c:0,h:'파란 구슬이 무엇이었는지 떠올려 봐.'},
  {q:'혈액이 폐에 내려놓아서 숨을 내쉴 때 몸 밖으로 나가는 것은?',a:['영양소','산소','이산화 탄소'],c:2,h:'혈관에서 받아 온 회색 구슬을 떠올려 봐.'}];
 function hold(k){ G.carry=k; hand.visible=!!k; if(k){ hand.material.color.set(k===1?0x4fc3ff:0x8e96a3); hand.material.emissive.set(k===1?0x1470b8:0x23272e); } }
@@ -78,7 +78,7 @@ function step(n){ G.step=n; $('#msg').classList.remove('on'); $('#breath').hidde
   if(n===2){ hide(); br.mode='hand'; br.v=0; br.hold=false; br.full=false; G.n=0; rig.position.set(0,FLOOR,4.6); look.y=0; look.x=.04; mission('<b>깊게</b> 들이쉬었다가 <b>끝까지</b> 내쉬자'); ui(); }
   if(n===3){ br.mode='auto'; G.trip=0; carryMsg(); }
   if(n===4){ mission('폐에 대해 알아낸 것을 확인하자'); quizRun(QS,()=>step(5)); }
-  if(n===5){ mission('폐 탐험 성공!'); card('폐 탐험 성공!','<p>숨을 들이쉬면 폐에서 <b>산소</b>가 혈액으로 들어가고, 혈액에 있던 <b>이산화 탄소</b>는 숨을 내쉴 때 몸 밖으로 나가. 산소를 받은 혈액은 심장으로 가서 온몸으로 퍼져.</p><p class="s">산소와 이산화 탄소는 실제로는 눈에 보이지 않아. 여기서는 파란 구슬과 회색 구슬로 나타냈어.</p>','이어서 콩팥으로 가기',()=>K.play('kidney')); } }
+  if(n===5){ mission('폐 탐험 성공!'); card('폐 탐험 성공!','<p>숨을 들이쉬면 폐에서 <b>산소</b>가 혈액으로 들어가고, 혈액에 있던 <b>이산화 탄소</b>는 숨을 내쉴 때 몸 밖으로 나가. 산소를 받은 혈액은 심장으로 돌아가서 온몸으로 퍼져.</p><p class="s">산소와 이산화 탄소는 실제로는 눈에 보이지 않아. 여기서는 파란 구슬과 회색 구슬로 나타냈어.</p>','심장으로 돌아가는 혈관 타기',K.next); } }
 function seen(){ mission(`노란 빛이 나는 곳 3군데에 가 보자 <b>${G.seen.size}/3</b>`); }
 function carryMsg(){ pads(); mission((G.carry===1?'파란 산소를 <b>빨간 빛</b>이 나는 혈관 쪽으로 가져다주자':G.carry===2?'회색 이산화 탄소를 <b>파란 빛</b>이 나는 공기 길로 내보내자':'<b>파란 빛</b>이 나는 공기 길에서 산소를 받자')+` <b>${G.trip}/${NT}</b>`); }
 function ui(){ $('#bc').textContent=`${G.n}/${NB}`; }
@@ -95,13 +95,12 @@ return {name:'폐',root,bg:0x7a2a34,fog:[0xa04850,14,46],G,br,step,A,B,
  ok:(x,z)=>A.visible?(z>=16?Math.abs(x)<1.5&&z<44:z>3&&segEnd(x,z)<1.25&&(z>13.5||segEnd(x,z)<1.25)):x*x+z*z<42,
  slide:(p,dt)=>{ if(A.visible&&p.z<18&&Math.abs(p.x)<EX*(17-p.z)/16+.6) p.x+=(p.x<0?-1:1)*3.2*dt; },
  after, press,
- start(){ G.seen.clear(); near=-1; fade=0; ST.forEach(s=>s.col(0xffe27a)); A.visible=true; B.visible=false; br.mode='auto'; hide(); rig.position.set(0,FLOOR,36); look.x=0; look.y=0; step(0); },
+ start(){ G.seen.clear(); near=-1; fade=0; ST.forEach(s=>s.col(0xffe27a)); br.mode='auto'; hide(); step(1); },
  idle(){ A.visible=false; B.visible=true; br.mode='auto'; ST.forEach(s=>s.g.visible=false); hold(0); G.step=-1; pads(); rig.position.set(0,FLOOR,4.6); },
  tick(dt,T){ const sp=breathe(dt); gasStep(dt,sp,T); blood(T); K.lamp.intensity=A.visible?26:11; for(const s of[...ST,PA,PB]) s.b.visible=Math.hypot(rig.position.x-s.x,rig.position.z-s.z)>1.8;
   if(G.step===2&&br.mode==='hand'){ if(handTick()&&!K.vr()){ G.n++; ding(true); msg('좋아! 산소가 들어오고 이산화 탄소가 나갔어'); ui(); if(G.n>=NB) setTimeout(()=>G.step===2&&step(3),1200); }
    $('#air i').style.width=br.v*100+'%'; $('#air').classList.toggle('full',br.full); $('#brb').textContent=br.hold?(br.full?'이제 손을 떼자':'들이쉬는 중'):(br.v>.04?'내쉬는 중':'누르고 있으면 들이쉬기 (스페이스바)'); } },
- vr:[{p:[0,FLOOR,27],h:'기관 속',t:['숨을 쉴 때 공기가 지나가는 길이야.','앞쪽에서 두 갈래로 나뉘어.'],on(){A.visible=true;B.visible=false;br.mode='auto';}},
-  {p:[0,FLOOR,1.5],h:'폐 속 공기주머니',t:['파란 구슬은 산소, 회색 구슬은 이산화 탄소야.','벽 너머에 가는 혈관이 보여.'],on(){A.visible=false;B.visible=true;br.mode='auto';}},
+ vr:[{p:[0,FLOOR,1.5],h:'폐 속 공기주머니',t:['파란 구슬은 산소, 회색 구슬은 이산화 탄소야.','벽 너머에 가는 혈관이 보여.'],on(){A.visible=false;B.visible=true;br.mode='auto';}},
   {p:[0,FLOOR,2.5],h:'직접 숨 쉬기',t:['방아쇠를 누르고 있으면 들이쉬고','놓으면 내쉬어.'],hold:1,on(){A.visible=false;B.visible=true;br.mode='hand';br.v=0;br.hold=false;br.full=false;}}],
  handTick };
 }

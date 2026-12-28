@@ -37,7 +37,7 @@ const raft=new THREE.Group(); { const t=new THREE.Mesh(new THREE.TorusGeometry(.
 const ND=40,drop=new THREE.InstancedMesh(new THREE.SphereGeometry(.13,10,8),new THREE.MeshPhongMaterial({color:0xffdf6a,emissive:0x6a4a00,shininess:100}),ND); drop.frustumCulled=false; D.add(drop);
 const bl={v:.05,out:false,full:false,on:false};
 function mark(x,z){ const c=0xffe27a,g=new THREE.Group(); g.position.set(x,FLOOR+.08,z); const r=new THREE.Mesh(new THREE.TorusGeometry(.95,.09,10,40),new THREE.MeshBasicMaterial({color:c})); r.rotation.x=Math.PI/2; const b=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,3.4,28,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false})); b.position.y=1.7; b.renderOrder=6; g.add(r,b); B.add(g); return {x,z,g,b,col(h){r.material.color.set(h);b.material.color.set(h);}}; }
-const ST=[{...mark(-4.4,-2.6),n:'콩팥으로 온 혈액',t:'온몸을 돌고 온 혈액이야. 몸에서 영양소를 쓰고 나면 노폐물이 생기는데, 이 노폐물이 혈액에 섞여 있어. 보라색 알갱이가 노폐물이야.'},
+const ST=[{...mark(-4.4,-2.6),n:'콩팥으로 온 혈액',t:'온몸을 도는 혈액이 콩팥으로 들어왔어. 몸에서 영양소를 쓰고 나면 노폐물이 생기는데, 이 노폐물이 혈액에 섞여 있어. 보라색 알갱이가 노폐물이야.'},
  {...mark(0,.2),n:'거름 장치',t:'가는 혈관이 실뭉치처럼 엉켜 있어. 콩팥은 여기서 혈액 속 노폐물을 걸러 내. 콩팥 하나에 이런 거름 장치가 아주 많아.'},
  {...mark(4.6,-3.4),n:'오줌이 지나는 길',t:'걸러 낸 노폐물은 물과 함께 오줌이 되어 이 길을 지나 방광으로 가. 깨끗해진 혈액은 다시 온몸을 돌아.'}];
 const G={step:0,seen:new Set(),n:0,out:0}; const NW=10,NO=2;
@@ -54,7 +54,7 @@ function step(n){ G.step=n; $('#msg').classList.remove('on'); $('#sift').hidden=
   if(n===2){ hide(); G.n=0; items(true); rig.position.set(0,FLOOR,5.4); look.x=.02; look.y=0; mission('<b>보라색 노폐물</b>만 눌러서 걸러 내자'); ui(); }
   if(n===3){ items(false); room(2); bl.v=.05; bl.out=bl.full=false; bl.on=true; G.out=0; rig.position.set(0,FLOOR,1.5); look.x=-.12; look.y=0; mission('방광에 오줌이 <b>가득 모이면</b> 몸 밖으로 내보내자'); ui(); }
   if(n===4){ mission('콩팥과 방광에 대해 알아낸 것을 확인하자'); quizRun(QS,()=>step(5)); }
-  if(n===5){ mission('콩팥 탐험 성공!'); card('콩팥 탐험 성공!','<p>콩팥은 혈액 속 <b>노폐물</b>을 걸러 오줌을 만들고, <b>방광</b>은 오줌을 모았다가 몸 밖으로 내보내. 작은창자, 심장, 폐, 콩팥은 모두 <b>혈액</b>으로 이어져 있어.</p><p class="s">콩팥은 등 쪽 허리께에 두 개 있어. 노폐물은 눈에 보이지 않아서 보라색 알갱이로 나타냈어.</p>','처음 화면으로',K.home); } }
+  if(n===5){ mission('콩팥 탐험 성공!'); card('콩팥 탐험 성공!','<p>콩팥은 혈액 속 <b>노폐물</b>을 걸러 오줌을 만들고, <b>방광</b>은 오줌을 모았다가 몸 밖으로 내보내. 작은창자, 심장, 폐, 콩팥은 모두 <b>혈액</b>으로 이어져 있어. 이제 깨끗해진 혈액을 타고 처음 자리로 돌아가자.</p><p class="s">콩팥은 등 쪽 허리께에 두 개 있어. 노폐물은 눈에 보이지 않아서 보라색 알갱이로 나타냈어.</p>','처음 자리로 가는 혈관 타기',K.next); } }
 function seen(){ mission(`노란 빛이 나는 곳 3군데에 가 보자 <b>${G.seen.size}/3</b>`); }
 function ui(){ $('#wc').textContent=`${G.n}/${NW}`; $('#oc').textContent=`${G.out}/${NO}`; }
 const ray=new THREE.Raycaster(), N2=new THREE.Vector2();
@@ -82,11 +82,11 @@ function anim(dt,T){ cam.getWorldPosition(b_); const ex=b_.x,ey=b_.y,ez=b_.z;
     raft.position.set(rig.position.x,y+.12+Math.sin(T*1.6)*.05,rig.position.z); rig.position.y=y+.2+Math.sin(T*1.6)*.05; raft.rotation.z=Math.sin(T*1.1)*.04;
     for(let i=0;i<ND;i++){ const q=i%2?1:-1,u=(i/ND+T*.35)%1; P.set(q*4.3*s*(1-.45*u),3.9*s-(3.9*s-y)*u*u,-5*s*(1-.45*u)); M4.compose(P,Q.identity(),S.setScalar(bl.out||bl.v>=1?.0001:1)); drop.setMatrixAt(i,M4); } drop.instanceMatrix.needsUpdate=true; return done; } }
 return {root,bg:0x5a1c1c,fog:[0x7a2e2a,10,36],hemi:1.5,G,step,press,tap,after,clamp:clampP,samp,IT,bl,ST,
- start(){ G.seen.clear(); near=-1; fading=0; ST.forEach(s=>s.col(0xffe27a)); room(0); items(false); bl.on=false; hide(); rig.position.set(0,FLOOR,36); look.x=0; look.y=0; step(0); },
+ start(){ G.seen.clear(); near=-1; fading=0; ST.forEach(s=>s.col(0xffe27a)); room(0); items(false); bl.on=false; hide(); step(1); },
  idle(){ G.step=-1; room(1); items(false); bl.on=false; ST.forEach(s=>s.g.visible=false); },
  tick(dt,T){ const done=anim(dt,T); K.lamp.intensity=B.visible?24:D.visible?16:0; for(const s of ST) s.b.visible=Math.hypot(rig.position.x-s.x,rig.position.z-s.z)>1.8;
    if(G.step===3){ $('#ur i').style.width=bl.v*100+'%'; const f=bl.v>=.9&&!bl.out; $('#peeb').classList.toggle('full',f); $('#ot').textContent=bl.out?'내보내는 중':f?'방광이 꽉 찼어! 화장실에 가고 싶다는 신호야':'콩팥에서 온 오줌이 모이는 중'; if(done){ G.out++; ding(true); ui(); if(G.out>=NO){ bl.on=false; setTimeout(()=>G.step===3&&step(4),900); } } } },
  vr:[{p:[samp[70].x,FLOOR,samp[70].z],h:'콩팥으로 가는 혈관',t:['보라색 알갱이가 노폐물이야.','혈액에 섞여 콩팥으로 가고 있어.'],on(){G.step=-1;room(0);}},
   {p:[0,FLOOR,4.6],h:'노폐물 걸러 내기',t:['손에서 나오는 빛으로 보라색 노폐물을','가리키고 방아쇠를 당기자.'],need:5,laser:1,done:'혈액이 깨끗해졌어! 방아쇠: 방광으로',on(){G.step=-1;room(1);items(true);},act(c){ c.updateMatrixWorld(true); const o=V().setFromMatrixPosition(c.matrixWorld),d=V(0,0,-1).transformDirection(c.matrixWorld); const r=take(pickRay(o,d,.45)); if(r===-1) ding(false); return r===1; }},
-  {p:[0,FLOOR,.5],h:'방광',t:['콩팥에서 온 오줌이 모이는 곳이야.','가득 차면 방아쇠를 당겨 내보내자.'],need:1,done:'오줌이 몸 밖으로 나갔어! 방아쇠: 처음으로',on(){G.step=-1;room(2);bl.v=.3;bl.out=false;bl.on=true;},act(){return empty();}}] };
+  {p:[0,FLOOR,.5],h:'방광',t:['콩팥에서 온 오줌이 모이는 곳이야.','가득 차면 방아쇠를 당겨 내보내자.'],need:1,done:'오줌이 몸 밖으로 나갔어! 방아쇠: 다시 혈관으로',on(){G.step=-1;room(2);bl.v=.3;bl.out=false;bl.on=true;},act(){return empty();}}] };
 }

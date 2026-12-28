@@ -53,7 +53,7 @@ let ME=null,busy=false,seenPhase='',api=null,erOpen=false;
 const note=t=>{const n=$('#cmsg');if(n)n.textContent=t};
 const my=()=>ME&&R.p[ME.n], live=g=>mem(g).filter(n=>R.p[n].on!==false);
 const erReady=()=>{const x=my();if(!x||!R.meta||R.meta.phase!=='play')return false;return !!R.meta.er||live(x.g).every(n=>allDone(R.p[n]))};
-export const inRoom=()=>!!ME, canPlay=()=>!ME||!!(R.meta&&R.meta.phase==='play');
+export const inRoom=()=>!!ME, did=o=>!!(my()&&oneDone(my(),o)), canPlay=()=>!ME||!!(R.meta&&R.meta.phase==='play');
 export function progress(o,step){if(!ME||!my()||oneDone(my(),o))return;const u={at:Date.now()};u['s/'+o+'/st']=step;if(step===5)u['s/'+o+'/done']=true;DB.upd(P('p/'+ME.n),u).catch(dbErr)}
 export function quizPt(o,k,first){if(!ME||!my())return;const q=(my().s&&my().s[o]&&my().s[o].q)||{};if(q['q'+k]!=null)return;DB.set(P('p/'+ME.n+'/s/'+o+'/q/q'+k),first?3:1).catch(dbErr)}
 async function join(c,g,n,force){if(busy)return;if(!/^\d{4,5}$/.test(c))return note('방 번호를 확인해 줘.');if(!g)return note('모둠을 골라 줘.');if(!(n>=1&&n<=99))return note('내 번호를 써 줘.');
@@ -69,11 +69,11 @@ function studentHTML(){const el=$('#cls');const m=R.meta,x=my();
   else if(m.phase==='end')t='';
   else if(R.er['g'+x.g]&&R.er['g'+x.g].step===2)t='우리 모둠이 몸을 되살렸어! 다른 모둠을 기다리자.';
   else if(erReady())t='응급실이 열렸어! 모둠 친구와 함께 고장 난 기관을 찾자.';
-  else if(left)t=`네 기관을 모두 탐험하자. <b>${4-left}/4</b> 순서는 마음대로 골라도 돼.`;
+  else if(left)t=`혈액을 타고 네 기관을 모두 돌아보자. <b>${4-left}/4</b>`;
   else t=`모두 끝냈어! 모둠 친구를 기다리는 중 <b>${ok}/${L.length}</b>`;
   el.innerHTML=`<span class="who">${x.g}모둠 ${ME.n}번 · 점수 ${pt(x)}점</span><span>${t}</span>`;
   $('#erb').hidden=!(erReady()&&!(R.er['g'+x.g]&&R.er['g'+x.g].step===2));
-  document.querySelectorAll('[data-org]').forEach(b=>{const d=oneDone(x,b.dataset.org);b.disabled=m.phase!=='play';b.classList.toggle('dn',d)});
+  $('#go').disabled=$('#again').disabled=m.phase!=='play';api.refresh();
   if(seenPhase&&seenPhase!==m.phase){if(m.phase!=='play'){closeER();api.home()}}seenPhase=m.phase;
   const E=$('#endv');E.hidden=m.phase!=='end';if(m.phase==='end'){const r=ranks(),me=r.find(y=>y.g===x.g);E.innerHTML=`<h2>${me?`우리 모둠은 ${me.r}등`:'탐험을 마쳤어'}</h2>${rankList(r,x.g)}<p>내 점수 ${pt(x)}점</p>`}
   if(erOpen)drawER();else if(erReady()&&!$('#hud').hidden&&allDone(x))$('#erh').hidden=false;if($('#hud').hidden||!erReady())$('#erh').hidden=true}
@@ -110,7 +110,7 @@ function drawT(){const m=R.meta;if(!m||bad)return;const u=url(),link=u+'?room='+
   if(m.phase==='lobby'){app().innerHTML=head+`<main class="lob"><div class="c"><p>학생 주소</p><p class="url">${esc(u)}</p><div class="cq"><div><p>방 번호</p><p class="code">${CODE}</p></div><div id="qr"></div></div><div class="row"><button class="s" data-a="copy" data-t="${esc(link)}">주소 복사</button></div>${foot}</div>
     <div><div class="c"><button class="y" data-a="start" ${N.length?'':'disabled'}>${N.length?`${N.length}명으로 시작하기`:'학생을 기다리는 중'}</button><p class="mut">늦게 온 학생은 시작한 뒤에도 들어올 수 있어요.</p></div>
     <div class="c gs">${GN.map(g=>`<div><b>${g}모둠</b> ${mem(g).map(n=>`<button class="n" data-a="kick" data-n="${n}" title="누르면 내보내요">${n}번</button>`).join('')||'<span class="mut">아직 없음</span>'}</div>`).join('')}</div>
-    <div class="c"><h3>진행 방법</h3><ol><li>학생은 QR이나 주소로 들어와 모둠과 번호를 골라요.</li><li>시작하면 각자 네 기관을 원하는 순서로 탐험해요. 한 기관에 활동과 퀴즈 3문제가 있어요.</li><li>모둠 모두가 네 기관을 끝내면 응급실이 열려요. 모둠이 같은 답을 골라야 정해져요.</li><li>퀴즈는 한 번에 맞히면 3점, 다시 풀면 1점이에요. 응급실은 한 사람마다 5점이나 3점이에요.</li></ol></div></div></main>`;
+    <div class="c"><h3>진행 방법</h3><ol><li>학생은 QR이나 주소로 들어와 모둠과 번호를 골라요.</li><li>시작하면 각자 혈액을 타고 작은창자, 심장, 폐, 심장, 콩팥을 차례로 돌아 처음 자리로 와요. 한 기관에 활동과 퀴즈 3문제가 있어요.</li><li>모둠 모두가 네 기관을 끝내면 응급실이 열려요. 모둠이 같은 답을 골라야 정해져요.</li><li>퀴즈는 한 번에 맞히면 3점, 다시 풀면 1점이에요. 응급실은 한 사람마다 5점이나 3점이에요.</li></ol></div></div></main>`;
     const q=qrcode(0,'M');q.addData(link);q.make();$('#qr').innerHTML=q.createSvgTag({cellSize:8,margin:16,scalable:true});return}
   const r=ranks(),end=m.phase==='end';
   app().innerHTML=head+`<main>${end?`<div class="c"><h2>결과</h2>${rankList(r)}<p class="mut">순위는 모둠 총점 ÷ 인원이에요.</p></div>`:''}<div class="c bar"><span>네 기관을 끝낸 학생 <b>${N.filter(n=>allDone(R.p[n])).length}/${N.length}명</b></span>${end?'<button data-a="back">이어서 더 하기</button>':`<button data-a="er" ${m.er?'disabled':''}>${m.er?'응급실 모두 열림':'응급실 모두 열기'}</button><button class="y" data-a="end">마치고 순위 보기</button>`}</div>
