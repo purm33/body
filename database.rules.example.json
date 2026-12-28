@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "bodyRooms": { ".read": true, ".write": true }
+  }
+}

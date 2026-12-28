@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {makeLung} from './lung.js';
 import {makeGut} from './gut.js';
 import {makeKidney} from './kidney.js';
+import * as NET from './net.js';
 const $=s=>document.querySelector(s), FLOOR=-4, TY=-1, TR=3;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 /* ---------- 장면 ---------- */
@@ -101,7 +102,7 @@ const GOOD=8;
 const QS=[{q:'심장이 오므라들 때 어떤 일이 일어날까?',a:['혈액이 심장 밖으로 나간다','음식물이 잘게 부서진다','공기가 심장으로 들어온다'],c:0,h:'나가는 문이 언제 열렸는지 떠올려 봐.'},
  {q:'달리기를 하면 심장이 빨리 뛰는 까닭은?',a:['뼈를 튼튼하게 하려고','산소와 영양소를 온몸에 더 많이 보내려고','오줌을 더 많이 만들려고'],c:1,h:'움직이는 근육에는 무엇이 더 필요할까?'},
  {q:'심장에서 나간 혈액은 어디로 갈까?',a:['몸 밖으로 바로 나간다','위에 모여 있는다','혈관을 따라 온몸을 돌고 다시 심장으로 온다'],c:2,h:'들어오는 문과 나가는 문이 둘 다 있었지?'}];
-const dots=n=>$('#dots').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<n?'d':i===n?'n':''}"></i>`).join('');
+const dots=n=>{ NET.progress(stage,n); return $('#dots').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<n?'d':i===n?'n':''}"></i>`).join(''); };
 const mission=t=>$('#mission').innerHTML=t;
 function card(h,html,btn,fn){ const c=$('#card'); c.hidden=false; $('#card h2').textContent=h; $('#card .b').innerHTML=html; const b=$('#card .go'); b.hidden=!btn; b.textContent=btn||''; b.onclick=fn||(()=>c.hidden=true); }
 const hide=()=>$('#card').hidden=true;
@@ -121,8 +122,8 @@ function pump(){ if(G.step!==2||beat.sq>0) return; audio(); const f=beat.fill, o
   pumpUI(); if(G.pumps>=GOOD) setTimeout(()=>G.step===2&&setStep(3),900); }
 const msgv=t=>msg(t); let mt; function msg(t){ const m=$('#msg'); m.textContent=t; m.classList.add('on'); clearTimeout(mt); mt=setTimeout(()=>m.classList.remove('on'),1500); }
 function speed(b){ beat.bpm=b; if(b>100) G.ran=true; else if(G.ran) G.rest=true; $('#rest').setAttribute('aria-pressed',b<100); $('#run').setAttribute('aria-pressed',b>100); $('#bpm').textContent=`1분에 약 ${b}번`; $('#toq').hidden=!G.ran; }
-function quizRun(L,done,k=0){ const q=L[k]; card(`문제 ${k+1}/${L.length}`,`<p>${q.q}</p><div class="a">${q.a.map((a,i)=>`<button data-i="${i}">${i+1}. ${a}</button>`).join('')}</div><p class="s h" role="status"></p>`);
-  $('#card').querySelectorAll('.a button').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.i===q.c; ding(ok); if(ok){ b.classList.add('ok'); $('#card').querySelectorAll('.a button').forEach(x=>x.disabled=true); setTimeout(()=>k+1<L.length?quizRun(L,done,k+1):done(),900); } else { b.classList.add('no'); b.disabled=true; $('#card .h').textContent='다시 생각해 보자. '+q.h; } }); }
+function quizRun(L,done,k=0){ const q=L[k]; let miss=0; const org=stage; card(`문제 ${k+1}/${L.length}`,`<p>${q.q}</p><div class="a">${q.a.map((a,i)=>`<button data-i="${i}">${i+1}. ${a}</button>`).join('')}</div><p class="s h" role="status"></p>`);
+  $('#card').querySelectorAll('.a button').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.i===q.c; ding(ok); if(ok){ NET.quizPt(org,k,!miss); b.classList.add('ok'); $('#card').querySelectorAll('.a button').forEach(x=>x.disabled=true); setTimeout(()=>k+1<L.length?quizRun(L,done,k+1):done(),900); } else { miss++; b.classList.add('no'); b.disabled=true; $('#card .h').textContent='다시 생각해 보자. '+q.h; } }); }
 function start(){ G.seen.clear(); G.run=true; rig.position.set(0,FLOOR,27); look.x=0; look.y=0; beat.mode='auto'; beat.bpm=70; ST.forEach(s=>{s.done=false; s.r.material.color.set(0xffe27a); s.b.material.color.set(0xffe27a); s.b.material.opacity=.2;}); hide(); setStep(0); }
 /* ---------- 기관 고르기 ---------- */
 let stage='heart',paused=false,lung=null; const mod={}, MK={lung:makeLung,gut:makeGut,kidney:makeKidney}, cur=()=>mod[stage];
@@ -130,8 +131,8 @@ const LOOK={heart:{bg:0x3a0710,fog:[0x4a0a14,10,40],hemi:1.7},lung:{bg:0x8e3f45,
 function show(n){ stage=n; heartG.visible=n==='heart'; if(MK[n]&&!mod[n]){ mod[n]=MK[n]({$,FLOOR,clamp,sm,cam,rig,look,flesh,bump,ding,mission,card,hide,msg,say:msg,quizRun,dots,lamp,play,pop:()=>thump(300,.25),ac:()=>AC,muted:()=>mute,home,vr:()=>renderer.xr.isPresenting,pause:v=>paused=v}); scene.add(mod[n].root); lung=mod.lung||null; }
   for(const k in mod) mod[k].root.visible=n===k; const L=LOOK[n]||mod[n]; hemi.intensity=L.hemi; scene.background.set(L.bg); scene.fog.color.set(L.fog[0]); scene.fog.near=L.fog[1]; scene.fog.far=L.fog[2]; }
 function docks(){ for(const q of['#pump','#speed','#breath','#digest','#sift','#pee','#aim','#card']) $(q).hidden=true; }
-function play(n){ audio(); docks(); show(n); G.step=-1; $('#intro').hidden=true; $('#hud').hidden=false; paused=false; G.run=true; for(const k in mod) if(k!==n) mod[k].idle(); mod[n]?mod[n].start():start(); }
-function home(){ docks(); for(const k in mod) mod[k].idle(); G.step=-1; $('#hud').hidden=true; $('#intro').hidden=false; show('heart'); idle(); }
+function play(n){ if(!NET.canPlay()) return home(); audio(); docks(); show(n); G.step=-1; $('#intro').hidden=true; $('#hud').hidden=false; paused=false; G.run=true; for(const k in mod) if(k!==n) mod[k].idle(); mod[n]?mod[n].start():start(); }
+function home(){ docks(); $('#fade').classList.remove('on'); paused=false; for(const k in mod) mod[k].idle(); G.step=-1; $('#hud').hidden=true; $('#intro').hidden=false; show('heart'); idle(); }
 /* ---------- 조작 ---------- */
 const look={x:0,y:0}, key={}, joy={x:0,y:0}; let drag=null,near=-1;
 const el=renderer.domElement;
@@ -189,4 +190,5 @@ function tick(dt){ if(cur()){ if(!renderer.xr.isPresenting) walk(dt); cur().tick
   if(!$('#speed').hidden) $('#hb').style.transform=`scale(${1+beat.s*.35})`; }
 for(let i=0;i<60;i++){ T+=.05; stepBeat(.05); moveCells(.05,beat.sq>0,T); }
 renderer.setAnimationLoop(frame);
+NET.student({home});
 if(location.hash==='#test') window.T_={G,cam,LZ,rig,look,beat,setStep,pump,tick,start,vrGo,panel,vrDown,vrUp,vrTick,play,show,home,L:()=>lung,stage:()=>stage,vrInit,mod,render:()=>renderer.render(scene,cam),stop:()=>renderer.setAnimationLoop(null),info:renderer.info,vi:()=>vi,key};
