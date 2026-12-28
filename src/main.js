@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {makeLung} from './lung.js';
 const $=s=>document.querySelector(s), FLOOR=-4, TY=-1, TR=3;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 /* ---------- 장면 ---------- */
@@ -7,9 +8,10 @@ renderer.xr.enabled=true; renderer.xr.setReferenceSpaceType('local-floor');
 let pr=Math.min(devicePixelRatio||1,1.5); renderer.setPixelRatio(pr); $('#app').appendChild(renderer.domElement);
 const scene=new THREE.Scene(); scene.background=new THREE.Color(0x3a0710); scene.fog=new THREE.Fog(0x4a0a14,10,40);
 const cam=new THREE.PerspectiveCamera(72,1,.05,80), rig=new THREE.Group(); rig.add(cam); scene.add(rig);
-scene.add(new THREE.HemisphereLight(0xffc9bd,0x6a1a22,1.7));
+const hemi=new THREE.HemisphereLight(0xffc9bd,0x6a1a22,1.7); scene.add(hemi);
 const lamp=new THREE.PointLight(0xffd9c4,22,32,1.15); lamp.position.set(0,5,0); scene.add(lamp);
 const head=new THREE.PointLight(0xffe4d8,2.2,14,1.2); rig.add(head); head.position.set(0,1.8,-.4);
+const heartG=new THREE.Group(); scene.add(heartG);
 /* 근육 결 무늬 */
 function flesh(base,dark,light,streak){
   const c=document.createElement('canvas'); c.width=c.height=512; const g=c.getContext('2d'); g.fillStyle=base; g.fillRect(0,0,512,512);
@@ -33,14 +35,14 @@ wallM.onBeforeCompile=sh=>{ sh.uniforms.uS=U.s;
     const near=Math.abs(v.z)>.7?sm(.3,.62,Math.hypot(v.x,v.y+.23)):1, k=1-n*near*Math.min(1,(1-v.y*v.y)*4);
     let y=1+v.y*8.5*k; const f=FLOOR+.1*Math.sin(v.x*14)*Math.sin(v.z*13); if(y<f+1.2) y=f+Math.max(0,(y-f)*.0+Math.max(0,y-f)**2/1.2);
     p.setXYZ(i,v.x*9.2*k,Math.max(y,f),v.z*9.6*k); }
-  g.computeVertexNormals(); scene.add(new THREE.Mesh(g,wallM)); }
+  g.computeVertexNormals(); heartG.add(new THREE.Mesh(g,wallM)); }
 /* 혈관 */
 const tubeT=wallT.clone(); tubeT.repeat.set(7,2); const tb=bump.clone(); tb.repeat.set(7,2);
 function tube(pts,col){ const c=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))), g=new THREE.TubeGeometry(c,50,TR,30,false), p=g.attributes.position,n=g.attributes.normal;
   for(let i=0;i<p.count;i++){ const w=Math.floor(i/31), k=.1*Math.sin(w*1.25); p.setXYZ(i,p.getX(i)-n.getX(i)*k,p.getY(i)-n.getY(i)*k,p.getZ(i)-n.getZ(i)*k); } g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({map:tubeT,bumpMap:tb,bumpScale:2,color:col,specular:0xff9a90,shininess:40,side:THREE.BackSide})); scene.add(m); return c; }
+  const m=new THREE.Mesh(g,new THREE.MeshPhongMaterial({map:tubeT,bumpMap:tb,bumpScale:2,color:col,specular:0xff9a90,shininess:40,side:THREE.BackSide})); heartG.add(m); return c; }
 const inC=tube([[0,TY,34],[0,TY,26],[0,TY,17],[0,TY,8.2]],0xd8b4d8), outC=tube([[0,TY,-8.2],[0,TY,-15],[0,.6,-22],[0,7,-28],[0,16,-30]],0xffd0c4);
-for(const z of[8.3,-8.3]){ const r=new THREE.Mesh(new THREE.TorusGeometry(TR+.12,.34,14,44),new THREE.MeshPhongMaterial({color:0xf2b8a6,shininess:60,specular:0xffffff})); r.position.set(0,TY,z); scene.add(r); }
+for(const z of[8.3,-8.3]){ const r=new THREE.Mesh(new THREE.TorusGeometry(TR+.12,.34,14,44),new THREE.MeshPhongMaterial({color:0xf2b8a6,shininess:60,specular:0xffffff})); r.position.set(0,TY,z); heartG.add(r); }
 /* 판막: 세 장짜리 문 */
 const vM=new THREE.MeshPhongMaterial({color:0xffdccb,emissive:0x4a2018,side:THREE.DoubleSide,shininess:70,transparent:true,opacity:.94});
 function valve(z){ const G=new THREE.Group(); G.position.set(0,TY,z); const fl=[];
@@ -49,11 +51,11 @@ function valve(z){ const G=new THREE.Group(); G.position.set(0,TY,z); const fl=[
     for(let a=0;a<N;a++)for(let r=0;r<8;r++){ const k=a*9+r; ix.push(k,k+1,k+9,k+1,k+10,k+9); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(ps,3)); g.setIndex(ix); g.computeVertexNormals();
     pv.add(new THREE.Mesh(g,vM)); h.add(pv); G.add(h); fl.push(pv); }
-  scene.add(G); return {o:0,set(o){ this.o=o; fl.forEach(p=>{p.rotation.y=o*1.42; p.scale.y=1-.35*o;}); }}; }
+  heartG.add(G); return {o:0,set(o){ this.o=o; fl.forEach(p=>{p.rotation.y=o*1.42; p.scale.y=1-.35*o;}); }}; }
 const vIn=valve(8.3), vOut=valve(-8.3); 
 /* 적혈구 */
 const N=260, cg=new THREE.LatheGeometry([[0,-.05],[.1,-.055],[.19,-.1],[.27,-.09],[.31,0],[.27,.09],[.19,.1],[.1,.055],[0,.05]].map(a=>new THREE.Vector2(...a)),18);
-const cells=new THREE.InstancedMesh(cg,new THREE.MeshPhongMaterial({color:0xffffff,emissive:0x5a0808,shininess:60,specular:0xffb0a0}),N); cells.frustumCulled=false; scene.add(cells);
+const cells=new THREE.InstancedMesh(cg,new THREE.MeshPhongMaterial({color:0xffffff,emissive:0x5a0808,shininess:60,specular:0xffb0a0}),N); cells.frustumCulled=false; heartG.add(cells);
 const C=[...Array(N)].map((_,i)=>{ const a=Math.random()*6.283,r=Math.sqrt(Math.random())*2.35; cells.setColorAt(i,new THREE.Color().setHSL(.985+Math.random()*.02,.85,.42+Math.random()*.12));
   return {s:Math.random()*3,a,r,b:Math.random()*6.283,rx:Math.random()*6,ry:Math.random()*6,v:.8+Math.random()*.4,h:-2.2+Math.random()*7,q:3+Math.random()*3.6}; });
 const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),ONE=new THREE.Vector3(1,1,1),T3=new THREE.Vector3();
@@ -76,7 +78,7 @@ const ST=[{x:3.2,z:5,look:[0,TY,8.3],n:'들어오는 문',t:'여기로 혈액이
 ST.forEach((s,i)=>{ const g=new THREE.Group(); g.position.set(s.x,FLOOR+.2,s.z);
   const r=new THREE.Mesh(new THREE.TorusGeometry(.95,.09,10,40),new THREE.MeshBasicMaterial({color:0xffe27a})); r.rotation.x=Math.PI/2; g.add(r);
   const b=new THREE.Mesh(new THREE.CylinderGeometry(.9,.9,3.4,28,1,true),new THREE.MeshBasicMaterial({color:0xffe27a,transparent:true,opacity:.2,side:THREE.DoubleSide,depthWrite:false})); b.position.y=1.7; g.add(b);
-  scene.add(g); s.g=g; s.r=r; s.b=b; });
+  heartG.add(g); s.g=g; s.r=r; s.b=b; });
 /* ---------- 박동 ---------- */
 const beat={mode:'auto',bpm:70,t:0,fill:1,sq:0,s:0,emit:0};
 let AC=null,mute=false;
@@ -97,48 +99,58 @@ const GOOD=8;
 const QS=[{q:'심장이 오므라들 때 어떤 일이 일어날까?',a:['혈액이 심장 밖으로 나간다','음식물이 잘게 부서진다','공기가 심장으로 들어온다'],c:0,h:'나가는 문이 언제 열렸는지 떠올려 봐.'},
  {q:'달리기를 하면 심장이 빨리 뛰는 까닭은?',a:['뼈를 튼튼하게 하려고','산소와 영양소를 온몸에 더 많이 보내려고','오줌을 더 많이 만들려고'],c:1,h:'움직이는 근육에는 무엇이 더 필요할까?'},
  {q:'심장에서 나간 혈액은 어디로 갈까?',a:['몸 밖으로 바로 나간다','위에 모여 있는다','혈관을 따라 온몸을 돌고 다시 심장으로 온다'],c:2,h:'들어오는 문과 나가는 문이 둘 다 있었지?'}];
+const dots=n=>$('#dots').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<n?'d':i===n?'n':''}"></i>`).join('');
 const mission=t=>$('#mission').innerHTML=t;
 function card(h,html,btn,fn){ const c=$('#card'); c.hidden=false; $('#card h2').textContent=h; $('#card .b').innerHTML=html; const b=$('#card .go'); b.hidden=!btn; b.textContent=btn||''; b.onclick=fn||(()=>c.hidden=true); }
 const hide=()=>$('#card').hidden=true;
 function setStep(n){ G.step=n; $("#msg").classList.remove("on"); $('#pump').hidden=n!==2; $('#speed').hidden=n!==3;
-  $('#dots').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<n?'d':i===n?'n':''}"></i>`).join('');
+  dots(n);
   ST.forEach(s=>s.g.visible=n===1);
   if(n===0) mission('혈관을 따라 <b>앞으로</b> 걸어가 심장 안으로 들어가자');
   if(n===1) seenMsg();
   if(n===2){ hide(); beat.mode='pump'; beat.fill=0; G.pumps=0; rig.position.set(0,FLOOR,4.6); look.y=0; look.x=.02; mission('혈액이 <b>가득 차면</b> 심장을 오므려 온몸으로 내보내자'); pumpUI(); }
   if(n===3){ beat.mode='auto'; beat.bpm=70; G.ran=false; G.rest=false; mission('쉴 때와 달릴 때 심장이 어떻게 다르게 뛰는지 견주어 보자'); speed(70); }
-  if(n===4){ beat.mode='auto'; beat.bpm=70; mission('심장에 대해 알아낸 것을 확인하자'); G.q=0; G.miss=0; quiz(); }
-  if(n===5){ mission('심장 탐험 성공!'); card('심장 탐험 성공!',`<p>심장은 <b>오므라들었다 늘어났다</b> 하며 혈액을 온몸으로 보내는 펌프야. 혈액은 혈관을 따라 온몸을 돌고 다시 심장으로 돌아와.</p><p class="s">실제 심장 안은 방이 네 개로 나뉘어 있어. 여기서는 알아보기 쉽게 방 하나로 나타냈어.</p>`,'처음부터 다시',()=>start()); } }
+  if(n===4){ beat.mode='auto'; beat.bpm=70; mission('심장에 대해 알아낸 것을 확인하자'); quizRun(QS,()=>setStep(5)); }
+  if(n===5){ mission('심장 탐험 성공!'); card('심장 탐험 성공!',`<p>심장은 <b>오므라들었다 늘어났다</b> 하며 혈액을 온몸으로 보내는 펌프야. 혈액은 혈관을 따라 온몸을 돌고 다시 심장으로 돌아와.</p><p class="s">실제 심장 안은 방이 네 개로 나뉘어 있어. 여기서는 알아보기 쉽게 방 하나로 나타냈어.</p>`,'이어서 폐로 가기',()=>play('lung')); } }
 function seenMsg(){ mission(`노란 빛이 나는 곳 3군데에 가 보자 <b>${G.seen.size}/3</b>`); }
 function pumpUI(){ $('#pc').textContent=`${G.pumps}/${GOOD}`; }
 function pump(){ if(G.step!==2||beat.sq>0) return; audio(); const f=beat.fill, ok=f>=.92; squeeze(); beat.fill=0;
   if(ok){ G.pumps++; ding(true); msg('좋아! 혈액이 온몸으로 나갔어'); } else msg(f<.5?'아직 비어 있어. 혈액이 찰 때까지 기다리자':'조금만 더! 가득 찬 다음 오므리자');
   pumpUI(); if(G.pumps>=GOOD) setTimeout(()=>G.step===2&&setStep(3),900); }
-let mt; function msg(t){ const m=$('#msg'); m.textContent=t; m.classList.add('on'); clearTimeout(mt); mt=setTimeout(()=>m.classList.remove('on'),1500); }
+const msgv=t=>msg(t); let mt; function msg(t){ const m=$('#msg'); m.textContent=t; m.classList.add('on'); clearTimeout(mt); mt=setTimeout(()=>m.classList.remove('on'),1500); }
 function speed(b){ beat.bpm=b; if(b>100) G.ran=true; else if(G.ran) G.rest=true; $('#rest').setAttribute('aria-pressed',b<100); $('#run').setAttribute('aria-pressed',b>100); $('#bpm').textContent=`1분에 약 ${b}번`; $('#toq').hidden=!G.ran; }
-function quiz(){ const q=QS[G.q]; card(`문제 ${G.q+1}/${QS.length}`,`<p>${q.q}</p><div class="a">${q.a.map((a,i)=>`<button data-i="${i}">${i+1}. ${a}</button>`).join('')}</div><p class="s h" role="status"></p>`);
-  $('#card').querySelectorAll('.a button').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.i===q.c; ding(ok); if(ok){ b.classList.add('ok'); $('#card').querySelectorAll('.a button').forEach(x=>x.disabled=true); setTimeout(()=>{ G.q++; G.q<QS.length?quiz():setStep(5); },900); } else { b.classList.add('no'); b.disabled=true; $('#card .h').textContent='다시 생각해 보자. '+q.h; } }); }
+function quizRun(L,done,k=0){ const q=L[k]; card(`문제 ${k+1}/${L.length}`,`<p>${q.q}</p><div class="a">${q.a.map((a,i)=>`<button data-i="${i}">${i+1}. ${a}</button>`).join('')}</div><p class="s h" role="status"></p>`);
+  $('#card').querySelectorAll('.a button').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.i===q.c; ding(ok); if(ok){ b.classList.add('ok'); $('#card').querySelectorAll('.a button').forEach(x=>x.disabled=true); setTimeout(()=>k+1<L.length?quizRun(L,done,k+1):done(),900); } else { b.classList.add('no'); b.disabled=true; $('#card .h').textContent='다시 생각해 보자. '+q.h; } }); }
 function start(){ G.seen.clear(); G.run=true; rig.position.set(0,FLOOR,27); look.x=0; look.y=0; beat.mode='auto'; beat.bpm=70; ST.forEach(s=>{s.done=false; s.r.material.color.set(0xffe27a); s.b.material.color.set(0xffe27a); s.b.material.opacity=.2;}); hide(); setStep(0); }
+/* ---------- 기관 고르기 ---------- */
+let stage='heart',paused=false,lung=null;
+function show(n){ stage=n; heartG.visible=n==='heart'; if(n==='lung'&&!lung){ lung=makeLung({$,FLOOR,clamp,sm,cam,rig,look,flesh,bump,ding,mission,card,hide,msg,say:msg,quizRun,dots,lamp,ac:()=>AC,muted:()=>mute,home,vr:()=>renderer.xr.isPresenting,pause:v=>paused=v}); scene.add(lung.root); }
+  if(lung) lung.root.visible=n==='lung'; const L=n==='lung'; hemi.intensity=L?1.25:1.7; scene.background.set(L?0x8e3f45:0x3a0710); scene.fog.color.set(L?0x9a4a4e:0x4a0a14); scene.fog.near=L?14:10; scene.fog.far=L?48:40; }
+function docks(){ for(const q of['#pump','#speed','#breath','#card']) $(q).hidden=true; }
+function play(n){ audio(); docks(); show(n); G.step=-1; $('#intro').hidden=true; $('#hud').hidden=false; paused=false; G.run=true; n==='lung'?lung.start():start(); }
+function home(){ docks(); if(lung) lung.G.step=-1; $('#hud').hidden=true; $('#intro').hidden=false; show('heart'); idle(); }
 /* ---------- 조작 ---------- */
 const look={x:0,y:0}, key={}, joy={x:0,y:0}; let drag=null,near=-1;
 const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{ audio(); drag={id:e.pointerId,x:e.clientX,y:e.clientY}; el.setPointerCapture(e.pointerId); });
 el.addEventListener('pointermove',e=>{ if(!drag||e.pointerId!==drag.id) return; look.y-=(e.clientX-drag.x)*.0045; look.x=clamp(look.x-(e.clientY-drag.y)*.0035,-1.2,1.2); drag.x=e.clientX; drag.y=e.clientY; });
 ['pointerup','pointercancel'].forEach(n=>el.addEventListener(n,()=>drag=null));
-addEventListener('keydown',e=>{ if(e.code==='Space'&&G.step===2){ e.preventDefault(); if(!e.repeat) pump(); return; } key[e.code]=true; if(e.code.startsWith('Arrow')) e.preventDefault(); });
-addEventListener('keyup',e=>key[e.code]=false); addEventListener('blur',()=>{for(const k in key)key[k]=false;});
+addEventListener('keydown',e=>{ if(e.code==='Space'&&stage==='lung'&&lung.G.step===2){ e.preventDefault(); if(!e.repeat){ audio(); lung.press(true); } return; } if(e.code==='Space'&&stage==='heart'&&G.step===2){ e.preventDefault(); if(!e.repeat) pump(); return; } key[e.code]=true; if(e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keyup',e=>{ key[e.code]=false; if(e.code==='Space'&&lung) lung.press(false); });
+const BB=$('#brb'); BB.addEventListener('pointerdown',e=>{ audio(); BB.setPointerCapture(e.pointerId); lung.press(true); }); ['pointerup','pointercancel'].forEach(n=>BB.addEventListener(n,()=>lung.press(false))); BB.addEventListener('contextmenu',e=>e.preventDefault()); addEventListener('blur',()=>{for(const k in key)key[k]=false; if(lung) lung.press(false);});
 const J=$('#joy'),K=$('#joy i'); let jid=null;
 const jm=e=>{ const r=J.getBoundingClientRect(); let x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1; const l=Math.hypot(x,y); if(l>1){x/=l;y/=l;} joy.x=x; joy.y=y; K.style.transform=`translate(${x*34}px,${y*34}px)`; };
 J.addEventListener('pointerdown',e=>{ jid=e.pointerId; J.setPointerCapture(jid); jm(e); audio(); }); J.addEventListener('pointermove',e=>e.pointerId===jid&&jm(e));
 ['pointerup','pointercancel'].forEach(n=>J.addEventListener(n,()=>{ jid=null; joy.x=joy.y=0; K.style.transform=''; }));
 $('#pumpb').onclick=pump; $('#rest').onclick=()=>speed(70); $('#run').onclick=()=>speed(140); $('#toq').onclick=()=>setStep(4);
 $('#snd').onclick=()=>{ mute=!mute; $('#snd').textContent=mute?'소리 켜기':'소리 끄기'; };
-$('#start').onclick=()=>{ audio(); $('#intro').hidden=true; $('#hud').hidden=false; start(); };
-function okPos(x,z){ const inT=Math.abs(x)<1.5&&((z>6&&z<30)||(z<-6&&z>-13)); return inT||(x*x/50+z*z/56<1); }
-function walk(dt){ if(!G.run) return; let f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)-joy.y, s=(key.KeyD?1:0)-(key.KeyA?1:0)+joy.x; look.y+=((key.ArrowLeft?1:0)-(key.ArrowRight?1:0))*1.7*dt;
+$('#start').onclick=()=>play('heart'); $('#start2').onclick=()=>play('lung'); $('#home').onclick=()=>home();
+function okPos(x,z){ if(stage==='lung') return lung.ok(x,z); const inT=Math.abs(x)<1.5&&((z>6&&z<30)||(z<-6&&z>-13)); return inT||(x*x/50+z*z/56<1); }
+function walk(dt){ if(!G.run) return; if(paused){ cam.rotation.set(look.x,look.y,0,'YXZ'); return; } let f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)-joy.y, s=(key.KeyD?1:0)-(key.KeyA?1:0)+joy.x; look.y+=((key.ArrowLeft?1:0)-(key.ArrowRight?1:0))*1.7*dt;
   const l=Math.hypot(f,s); if(l>1){f/=l;s/=l;} const v=4.2*dt, sn=Math.sin(look.y),cs=Math.cos(look.y), dx=(-sn*f+cs*s)*v, dz=(-cs*f-sn*s)*v, p=rig.position;
-  if(okPos(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;} else if(okPos(p.x+dx,p.z)) p.x+=dx; else if(okPos(p.x,p.z+dz)) p.z+=dz; else if(p.z>6&&Math.abs(p.x)>.2) p.x*=.97;
+  if(okPos(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;} else if(Math.abs(dx)>.012&&okPos(p.x+dx,p.z)) p.x+=dx; else if(okPos(p.x,p.z+dz)) p.z+=dz; else if(stage==='heart'&&p.z>6&&Math.abs(p.x)>.2) p.x*=.97; else if(stage==='lung'&&(dx||dz)) lung.slide(p,dt);
   cam.position.set(0,1.65,0); cam.rotation.set(look.x,look.y,0,'YXZ');
+  if(stage==='lung') return lung.after(p);
   if(G.step===0&&p.z<6.4) setStep(1);
   if(G.step===1){ let k=-1; ST.forEach((st,i)=>{ if(Math.hypot(p.x-st.x,p.z-st.z)<1.5) k=i; });
     if(k!==near){ near=k; if(k>=0){ const st=ST[k]; if(!st.done){ st.done=true; G.seen.add(k); ding(true); st.r.material.color.set(0x8ff0b0); st.b.material.color.set(0x8ff0b0); st.b.material.opacity=.1; } seenMsg(); const last=G.seen.size===3; card(st.n,`<p>${st.t}</p>`,last?'심장을 직접 뛰게 하기':null,()=>setStep(2)); } else if(G.seen.size<3) hide(); } } }
@@ -147,15 +159,17 @@ const VR=[{p:[0,FLOOR,18],h:'혈관 속',t:['혈액이 심장으로 들어가고
  {p:[0,FLOOR,2],h:'심장 안',t:['벽을 둘러보자. 근육이 오므라들었다','늘어났다 하면서 혈액을 밀어 내.']},
  {p:[0,FLOOR,-3.4],h:'나가는 문',t:['심장이 오므라들 때 문이 열리고','혈액이 온몸으로 나가.']},
  {p:[0,FLOOR,1.5],h:'직접 뛰게 하기',t:['방아쇠를 당겨 심장을 오므려 보자.','혈액이 가득 찬 다음 당기면 돼.'],pump:1}];
-let vi=0,vn=0; const pc=document.createElement('canvas'); pc.width=1024; pc.height=440; const pt=new THREE.CanvasTexture(pc); pt.colorSpace=THREE.SRGBColorSpace;
+let VL=VR.map(v=>({...v,s:'heart'})), vi=0,vn=0; const HINT=()=>`${vi+1}/${VL.length}   방아쇠: 다음`; const pc=document.createElement('canvas'); pc.width=1024; pc.height=440; const pt=new THREE.CanvasTexture(pc); pt.colorSpace=THREE.SRGBColorSpace;
 const panel=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.99),new THREE.MeshBasicMaterial({map:pt,transparent:true,depthTest:false,fog:false})); panel.renderOrder=9; panel.visible=false; panel.position.set(0,.95,-2.4); panel.rotation.x=-.32; rig.add(panel);
-function vrPanel(extra){ const s=VR[vi],g=pc.getContext('2d'); g.clearRect(0,0,1024,440); g.fillStyle='rgba(40,6,14,.88)'; g.beginPath(); g.roundRect(6,6,1012,428,40); g.fill(); g.textAlign='center'; g.fillStyle='#ffe27a'; g.font='bold 62px sans-serif'; g.fillText(s.h,512,96); g.fillStyle='#fff'; g.font='46px sans-serif'; s.t.forEach((l,i)=>g.fillText(l,512,190+i*66)); g.fillStyle='#ffb9a8'; g.font='40px sans-serif'; g.fillText(extra||`${vi+1}/4   방아쇠: 다음`,512,382); pt.needsUpdate=true; }
-function vrGo(i){ vi=i; vn=0; rig.position.set(...VR[i].p); beat.mode=VR[i].pump?'pump':'auto'; beat.bpm=60; beat.fill=0; vrPanel(VR[i].pump?`0/6번`:null); }
-function vrSelect(){ if(VR[vi].pump){ if(vn>=6) return vrGo(0); if(beat.sq>0) return; const ok=beat.fill>=.92; squeeze(); beat.fill=0; if(ok) vn++; vrPanel(vn>=6?'잘했어! 방아쇠: 처음으로':ok?`${vn}/6번`:`${vn}/6번  가득 찰 때까지 기다리자`); } else vrGo(vi+1); }
-[0,1].forEach(i=>{ const c=renderer.xr.getController(i); c.addEventListener('select',vrSelect); const m=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),new THREE.MeshBasicMaterial({color:0xffe27a})); c.add(m); rig.add(c); });
+function vrPanel(extra){ const s=VL[vi],g=pc.getContext('2d'); g.clearRect(0,0,1024,440); g.fillStyle='rgba(40,6,14,.88)'; g.beginPath(); g.roundRect(6,6,1012,428,40); g.fill(); g.textAlign='center'; g.fillStyle='#ffe27a'; g.font='bold 62px sans-serif'; g.fillText(s.h,512,96); g.fillStyle='#fff'; g.font='46px sans-serif'; s.t.forEach((l,i)=>g.fillText(l,512,190+i*66)); g.fillStyle='#ffb9a8'; g.font='40px sans-serif'; g.fillText(extra||HINT(),512,382); pt.needsUpdate=true; }
+function vrGo(i){ vi=i%VL.length; vn=0; const v=VL[vi]; if(stage!==v.s) show(v.s); rig.position.set(...v.p); if(v.s==='heart'){ beat.mode=v.pump?'pump':'auto'; beat.bpm=60; beat.fill=0; } if(v.on) v.on(); vrPanel(v.pump?'0/6번':v.hold?'0/4번':null); }
+function vrDown(){ const v=VL[vi]; if(v.pump){ if(vn>=6) return vrGo(vi+1); if(beat.sq>0) return; const ok=beat.fill>=.92; squeeze(); beat.fill=0; if(ok) vn++; vrPanel(vn>=6?'잘했어! 방아쇠: 폐로 가기':ok?`${vn}/6번`:`${vn}/6번  가득 찰 때까지 기다리자`); } else if(v.hold){ if(vn>=4) return vrGo(0); lung.br.hold=true; } else vrGo(vi+1); }
+function vrUp(){ if(VL[vi].hold&&lung) lung.br.hold=false; }
+function vrTick(){ const v=VL[vi]; if(!v.hold) return; if(lung.handTick()){ vn++; ding(true); vrPanel(vn>=4?'잘했어! 방아쇠: 처음으로':`${vn}/4번`); } }
+[0,1].forEach(i=>{ const c=renderer.xr.getController(i); c.addEventListener('selectstart',vrDown); c.addEventListener('selectend',vrUp); const m=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),new THREE.MeshBasicMaterial({color:0xffe27a})); c.add(m); rig.add(c); });
 let saved=null;
-async function enterVR(){ audio(); try{ const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']}); $('#intro').hidden=true; saved={run:G.run,step:G.step}; G.run=false; ST.forEach(x=>x.g.visible=false); panel.visible=true; cam.rotation.set(0,0,0); await renderer.xr.setSession(s); vrGo(0);
-   s.addEventListener('end',()=>{ panel.visible=false; $('#hud').hidden=true; $('#intro').hidden=false; hide(); idle(); }); }catch(e){ $('#vrmsg').textContent='VR을 열지 못했어요. 퀘스트 브라우저에서 다시 눌러 주세요.'; } }
+async function enterVR(){ audio(); try{ const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']}); $('#intro').hidden=true; G.run=false; const L0=stage; show('lung'); VL=[...VR.map(v=>({...v,s:'heart'})),...lung.vr.map(v=>({...v,s:'lung'}))]; lung.idle(); show(L0); ST.forEach(x=>x.g.visible=false); panel.visible=true; cam.rotation.set(0,0,0); await renderer.xr.setSession(s); vrGo(0);
+   s.addEventListener('end',()=>{ panel.visible=false; home(); }); }catch(e){ $('#vrmsg').textContent='VR을 열지 못했어요. 퀘스트 브라우저에서 다시 눌러 주세요.'; } }
 if(navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok=>{ if(ok) $('#vr').hidden=false; }).catch(()=>{});
 $('#vr').onclick=enterVR;
 function idle(){ G.run=false; beat.mode='auto'; beat.bpm=66; rig.position.set(0,FLOOR,5.2); cam.position.set(0,2.2,0); cam.rotation.set(.05,0,0); ST.forEach(s=>s.g.visible=false); }
@@ -165,9 +179,9 @@ addEventListener('resize',size); size(); idle();
 let last=0,acc=0,fr=0,T=0;
 function frame(now){ const dt=Math.min(.05,(now-last)/1000||0); last=now; T+=dt; tick(dt); renderer.render(scene,cam);
   if(!renderer.xr.isPresenting&&!document.hidden){ acc+=dt; fr++; if(acc>3){ if(fr/acc<30&&pr>.6){ pr=Math.max(.6,pr*.8); renderer.setPixelRatio(pr); size(); } acc=fr=0; } } }
-function tick(dt){ const sq=stepBeat(dt); if(!renderer.xr.isPresenting) walk(dt); moveCells(dt,sq,T); lamp.intensity=22+beat.s*12;
+function tick(dt){ if(stage==='lung'){ if(!renderer.xr.isPresenting) walk(dt); lung.tick(dt,T); if(renderer.xr.isPresenting) vrTick(); return; } const sq=stepBeat(dt); if(!renderer.xr.isPresenting) walk(dt); moveCells(dt,sq,T); lamp.intensity=22+beat.s*12; ST.forEach(s=>s.b.visible=Math.hypot(rig.position.x-s.x,rig.position.z-s.z)>1.8);
   if(G.step===2&&G.run){ $('#fill i').style.width=beat.fill*100+'%'; $('#fill').classList.toggle('full',beat.fill>=.92); $('#pumpb').classList.toggle('full',beat.fill>=.92); }
   if(!$('#speed').hidden) $('#hb').style.transform=`scale(${1+beat.s*.35})`; }
 for(let i=0;i<60;i++){ T+=.05; stepBeat(.05); moveCells(.05,beat.sq>0,T); }
 renderer.setAnimationLoop(frame);
-if(location.hash==='#test') window.T_={G,rig,look,beat,setStep,pump,tick,start,vrGo,panel,vrSelect,render:()=>renderer.render(scene,cam),stop:()=>renderer.setAnimationLoop(null),info:renderer.info,vi:()=>vi,key};
+if(location.hash==='#test') window.T_={G,rig,look,beat,setStep,pump,tick,start,vrGo,panel,vrDown,vrUp,vrTick,play,show,home,L:()=>lung,stage:()=>stage,vrInit:()=>{show('lung');VL=[...VR.map(v=>({...v,s:'heart'})),...lung.vr.map(v=>({...v,s:'lung'}))];},render:()=>renderer.render(scene,cam),stop:()=>renderer.setAnimationLoop(null),info:renderer.info,vi:()=>vi,key};
