@@ -78,7 +78,7 @@ function step(n){ G.step=n; $('#msg').classList.remove('on'); $('#breath').hidde
   if(n===2){ hide(); br.mode='hand'; br.v=0; br.hold=false; br.full=false; G.n=0; rig.position.set(0,FLOOR,4.6); look.y=0; look.x=.04; mission('<b>깊게</b> 들이쉬었다가 <b>끝까지</b> 내쉬자'); ui(); }
   if(n===3){ br.mode='auto'; G.trip=0; carryMsg(); }
   if(n===4){ mission('폐에 대해 알아낸 것을 확인하자'); quizRun(QS,()=>step(5)); }
-  if(n===5){ mission('폐 탐험 성공!'); card('폐 탐험 성공!','<p>숨을 들이쉬면 폐에서 <b>산소</b>가 혈액으로 들어가고, 혈액에 있던 <b>이산화 탄소</b>는 숨을 내쉴 때 몸 밖으로 나가. 산소를 받은 혈액은 심장으로 가서 온몸으로 퍼져.</p><p class="s">산소와 이산화 탄소는 실제로는 눈에 보이지 않아. 여기서는 파란 구슬과 회색 구슬로 나타냈어.</p>','처음 화면으로',K.home); } }
+  if(n===5){ mission('폐 탐험 성공!'); card('폐 탐험 성공!','<p>숨을 들이쉬면 폐에서 <b>산소</b>가 혈액으로 들어가고, 혈액에 있던 <b>이산화 탄소</b>는 숨을 내쉴 때 몸 밖으로 나가. 산소를 받은 혈액은 심장으로 가서 온몸으로 퍼져.</p><p class="s">산소와 이산화 탄소는 실제로는 눈에 보이지 않아. 여기서는 파란 구슬과 회색 구슬로 나타냈어.</p>','이어서 콩팥으로 가기',()=>K.play('kidney')); } }
 function seen(){ mission(`노란 빛이 나는 곳 3군데에 가 보자 <b>${G.seen.size}/3</b>`); }
 function carryMsg(){ pads(); mission((G.carry===1?'파란 산소를 <b>빨간 빛</b>이 나는 혈관 쪽으로 가져다주자':G.carry===2?'회색 이산화 탄소를 <b>파란 빛</b>이 나는 공기 길로 내보내자':'<b>파란 빛</b>이 나는 공기 길에서 산소를 받자')+` <b>${G.trip}/${NT}</b>`); }
 function ui(){ $('#bc').textContent=`${G.n}/${NB}`; }
