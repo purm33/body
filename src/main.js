@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {makeLung} from './lung.js';
+import {makeGut} from './gut.js';
 const $=s=>document.querySelector(s), FLOOR=-4, TY=-1, TR=3;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)), sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 /* ---------- 장면 ---------- */
@@ -123,19 +124,20 @@ function quizRun(L,done,k=0){ const q=L[k]; card(`문제 ${k+1}/${L.length}`,`<p
   $('#card').querySelectorAll('.a button').forEach(b=>b.onclick=()=>{ const ok=+b.dataset.i===q.c; ding(ok); if(ok){ b.classList.add('ok'); $('#card').querySelectorAll('.a button').forEach(x=>x.disabled=true); setTimeout(()=>k+1<L.length?quizRun(L,done,k+1):done(),900); } else { b.classList.add('no'); b.disabled=true; $('#card .h').textContent='다시 생각해 보자. '+q.h; } }); }
 function start(){ G.seen.clear(); G.run=true; rig.position.set(0,FLOOR,27); look.x=0; look.y=0; beat.mode='auto'; beat.bpm=70; ST.forEach(s=>{s.done=false; s.r.material.color.set(0xffe27a); s.b.material.color.set(0xffe27a); s.b.material.opacity=.2;}); hide(); setStep(0); }
 /* ---------- 기관 고르기 ---------- */
-let stage='heart',paused=false,lung=null;
-function show(n){ stage=n; heartG.visible=n==='heart'; if(n==='lung'&&!lung){ lung=makeLung({$,FLOOR,clamp,sm,cam,rig,look,flesh,bump,ding,mission,card,hide,msg,say:msg,quizRun,dots,lamp,ac:()=>AC,muted:()=>mute,home,vr:()=>renderer.xr.isPresenting,pause:v=>paused=v}); scene.add(lung.root); }
-  if(lung) lung.root.visible=n==='lung'; const L=n==='lung'; hemi.intensity=L?1.25:1.7; scene.background.set(L?0x8e3f45:0x3a0710); scene.fog.color.set(L?0x9a4a4e:0x4a0a14); scene.fog.near=L?14:10; scene.fog.far=L?48:40; }
-function docks(){ for(const q of['#pump','#speed','#breath','#card']) $(q).hidden=true; }
-function play(n){ audio(); docks(); show(n); G.step=-1; $('#intro').hidden=true; $('#hud').hidden=false; paused=false; G.run=true; n==='lung'?lung.start():start(); }
-function home(){ docks(); if(lung) lung.G.step=-1; $('#hud').hidden=true; $('#intro').hidden=false; show('heart'); idle(); }
+let stage='heart',paused=false,lung=null; const mod={}, MK={lung:makeLung,gut:makeGut}, cur=()=>mod[stage];
+const LOOK={heart:{bg:0x3a0710,fog:[0x4a0a14,10,40],hemi:1.7},lung:{bg:0x8e3f45,fog:[0x9a4a4e,14,48],hemi:1.25}};
+function show(n){ stage=n; heartG.visible=n==='heart'; if(MK[n]&&!mod[n]){ mod[n]=MK[n]({$,FLOOR,clamp,sm,cam,rig,look,flesh,bump,ding,mission,card,hide,msg,say:msg,quizRun,dots,lamp,play,pop:()=>thump(300,.25),ac:()=>AC,muted:()=>mute,home,vr:()=>renderer.xr.isPresenting,pause:v=>paused=v}); scene.add(mod[n].root); lung=mod.lung||null; }
+  for(const k in mod) mod[k].root.visible=n===k; const L=LOOK[n]||mod[n]; hemi.intensity=L.hemi; scene.background.set(L.bg); scene.fog.color.set(L.fog[0]); scene.fog.near=L.fog[1]; scene.fog.far=L.fog[2]; }
+function docks(){ for(const q of['#pump','#speed','#breath','#digest','#card']) $(q).hidden=true; }
+function play(n){ audio(); docks(); show(n); G.step=-1; $('#intro').hidden=true; $('#hud').hidden=false; paused=false; G.run=true; for(const k in mod) if(k!==n) mod[k].idle(); mod[n]?mod[n].start():start(); }
+function home(){ docks(); for(const k in mod) mod[k].idle(); G.step=-1; $('#hud').hidden=true; $('#intro').hidden=false; show('heart'); idle(); }
 /* ---------- 조작 ---------- */
 const look={x:0,y:0}, key={}, joy={x:0,y:0}; let drag=null,near=-1;
 const el=renderer.domElement;
 el.addEventListener('pointerdown',e=>{ audio(); drag={id:e.pointerId,x:e.clientX,y:e.clientY}; el.setPointerCapture(e.pointerId); });
 el.addEventListener('pointermove',e=>{ if(!drag||e.pointerId!==drag.id) return; look.y-=(e.clientX-drag.x)*.0045; look.x=clamp(look.x-(e.clientY-drag.y)*.0035,-1.2,1.2); drag.x=e.clientX; drag.y=e.clientY; });
 ['pointerup','pointercancel'].forEach(n=>el.addEventListener(n,()=>drag=null));
-addEventListener('keydown',e=>{ if(e.code==='Space'&&stage==='lung'&&lung.G.step===2){ e.preventDefault(); if(!e.repeat){ audio(); lung.press(true); } return; } if(e.code==='Space'&&stage==='heart'&&G.step===2){ e.preventDefault(); if(!e.repeat) pump(); return; } key[e.code]=true; if(e.code.startsWith('Arrow')) e.preventDefault(); });
+addEventListener('keydown',e=>{ if(e.code==='Space'&&cur()&&cur().G.step===2){ e.preventDefault(); if(!e.repeat){ audio(); cur().press(true); } return; } if(e.code==='Space'&&stage==='heart'&&G.step===2){ e.preventDefault(); if(!e.repeat) pump(); return; } key[e.code]=true; if(e.code.startsWith('Arrow')) e.preventDefault(); });
 addEventListener('keyup',e=>{ key[e.code]=false; if(e.code==='Space'&&lung) lung.press(false); });
 const BB=$('#brb'); BB.addEventListener('pointerdown',e=>{ audio(); BB.setPointerCapture(e.pointerId); lung.press(true); }); ['pointerup','pointercancel'].forEach(n=>BB.addEventListener(n,()=>lung.press(false))); BB.addEventListener('contextmenu',e=>e.preventDefault()); addEventListener('blur',()=>{for(const k in key)key[k]=false; if(lung) lung.press(false);});
 const J=$('#joy'),K=$('#joy i'); let jid=null;
@@ -144,13 +146,13 @@ J.addEventListener('pointerdown',e=>{ jid=e.pointerId; J.setPointerCapture(jid);
 ['pointerup','pointercancel'].forEach(n=>J.addEventListener(n,()=>{ jid=null; joy.x=joy.y=0; K.style.transform=''; }));
 $('#pumpb').onclick=pump; $('#rest').onclick=()=>speed(70); $('#run').onclick=()=>speed(140); $('#toq').onclick=()=>setStep(4);
 $('#snd').onclick=()=>{ mute=!mute; $('#snd').textContent=mute?'소리 켜기':'소리 끄기'; };
-$('#start').onclick=()=>play('heart'); $('#start2').onclick=()=>play('lung'); $('#home').onclick=()=>home();
-function okPos(x,z){ if(stage==='lung') return lung.ok(x,z); const inT=Math.abs(x)<1.5&&((z>6&&z<30)||(z<-6&&z>-13)); return inT||(x*x/50+z*z/56<1); }
+$('#start').onclick=()=>play('heart'); $('#start2').onclick=()=>play('lung'); $('#start0').onclick=()=>play('gut'); $('#sprb').onclick=()=>{ audio(); mod.gut.press(true); }; $('#home').onclick=()=>home();
+function okPos(x,z){ if(cur()) return cur().ok(x,z); const inT=Math.abs(x)<1.5&&((z>6&&z<30)||(z<-6&&z>-13)); return inT||(x*x/50+z*z/56<1); }
 function walk(dt){ if(!G.run) return; if(paused){ cam.rotation.set(look.x,look.y,0,'YXZ'); return; } let f=(key.KeyW||key.ArrowUp?1:0)-(key.KeyS||key.ArrowDown?1:0)-joy.y, s=(key.KeyD?1:0)-(key.KeyA?1:0)+joy.x; look.y+=((key.ArrowLeft?1:0)-(key.ArrowRight?1:0))*1.7*dt;
   const l=Math.hypot(f,s); if(l>1){f/=l;s/=l;} const v=4.2*dt, sn=Math.sin(look.y),cs=Math.cos(look.y), dx=(-sn*f+cs*s)*v, dz=(-cs*f-sn*s)*v, p=rig.position;
-  if(okPos(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;} else if(Math.abs(dx)>.012&&okPos(p.x+dx,p.z)) p.x+=dx; else if(okPos(p.x,p.z+dz)) p.z+=dz; else if(stage==='heart'&&p.z>6&&Math.abs(p.x)>.2) p.x*=.97; else if(stage==='lung'&&(dx||dz)) lung.slide(p,dt);
+  if(cur()&&cur().clamp){ p.x+=dx; p.z+=dz; cur().clamp(p); } else if(okPos(p.x+dx,p.z+dz)){p.x+=dx;p.z+=dz;} else if(Math.abs(dx)>.012&&okPos(p.x+dx,p.z)) p.x+=dx; else if(okPos(p.x,p.z+dz)) p.z+=dz; else if(stage==='heart'&&p.z>6&&Math.abs(p.x)>.2) p.x*=.97; else if(stage==='lung'&&(dx||dz)) lung.slide(p,dt);
   cam.position.set(0,1.65,0); cam.rotation.set(look.x,look.y,0,'YXZ');
-  if(stage==='lung') return lung.after(p);
+  if(cur()) return cur().after(p);
   if(G.step===0&&p.z<6.4) setStep(1);
   if(G.step===1){ let k=-1; ST.forEach((st,i)=>{ if(Math.hypot(p.x-st.x,p.z-st.z)<1.5) k=i; });
     if(k!==near){ near=k; if(k>=0){ const st=ST[k]; if(!st.done){ st.done=true; G.seen.add(k); ding(true); st.r.material.color.set(0x8ff0b0); st.b.material.color.set(0x8ff0b0); st.b.material.opacity=.1; } seenMsg(); const last=G.seen.size===3; card(st.n,`<p>${st.t}</p>`,last?'심장을 직접 뛰게 하기':null,()=>setStep(2)); } else if(G.seen.size<3) hide(); } } }
@@ -162,13 +164,14 @@ const VR=[{p:[0,FLOOR,18],h:'혈관 속',t:['혈액이 심장으로 들어가고
 let VL=VR.map(v=>({...v,s:'heart'})), vi=0,vn=0; const HINT=()=>`${vi+1}/${VL.length}   방아쇠: 다음`; const pc=document.createElement('canvas'); pc.width=1024; pc.height=440; const pt=new THREE.CanvasTexture(pc); pt.colorSpace=THREE.SRGBColorSpace;
 const panel=new THREE.Mesh(new THREE.PlaneGeometry(2.3,.99),new THREE.MeshBasicMaterial({map:pt,transparent:true,depthTest:false,fog:false})); panel.renderOrder=9; panel.visible=false; panel.position.set(0,.95,-2.4); panel.rotation.x=-.32; rig.add(panel);
 function vrPanel(extra){ const s=VL[vi],g=pc.getContext('2d'); g.clearRect(0,0,1024,440); g.fillStyle='rgba(40,6,14,.88)'; g.beginPath(); g.roundRect(6,6,1012,428,40); g.fill(); g.textAlign='center'; g.fillStyle='#ffe27a'; g.font='bold 62px sans-serif'; g.fillText(s.h,512,96); g.fillStyle='#fff'; g.font='46px sans-serif'; s.t.forEach((l,i)=>g.fillText(l,512,190+i*66)); g.fillStyle='#ffb9a8'; g.font='40px sans-serif'; g.fillText(extra||HINT(),512,382); pt.needsUpdate=true; }
-function vrGo(i){ vi=i%VL.length; vn=0; const v=VL[vi]; if(stage!==v.s) show(v.s); rig.position.set(...v.p); if(v.s==='heart'){ beat.mode=v.pump?'pump':'auto'; beat.bpm=60; beat.fill=0; } if(v.on) v.on(); vrPanel(v.pump?'0/6번':v.hold?'0/4번':null); }
-function vrDown(){ const v=VL[vi]; if(v.pump){ if(vn>=6) return vrGo(vi+1); if(beat.sq>0) return; const ok=beat.fill>=.92; squeeze(); beat.fill=0; if(ok) vn++; vrPanel(vn>=6?'잘했어! 방아쇠: 폐로 가기':ok?`${vn}/6번`:`${vn}/6번  가득 찰 때까지 기다리자`); } else if(v.hold){ if(vn>=4) return vrGo(0); lung.br.hold=true; } else vrGo(vi+1); }
+function vrInit(){ const t=(k,l)=>l.map(v=>({...v,s:k})); show('gut'); show('lung'); lung.idle(); mod.gut.idle(); VL=[...t('gut',mod.gut.vr),...t('heart',VR),...t('lung',lung.vr)]; }
+function vrGo(i){ vi=i%VL.length; vn=0; const v=VL[vi]; if(stage!==v.s) show(v.s); rig.position.set(...v.p); if(v.s==='heart'){ beat.mode=v.pump?'pump':'auto'; beat.bpm=60; beat.fill=0; } if(v.on) v.on(); vrPanel(v.pump?'0/6번':v.hold?'0/4번':v.need?`0/${v.need}번`:null); }
+function vrDown(){ const v=VL[vi]; if(v.pump){ if(vn>=6) return vrGo(vi+1); if(beat.sq>0) return; const ok=beat.fill>=.92; squeeze(); beat.fill=0; if(ok) vn++; vrPanel(vn>=6?'잘했어! 방아쇠: 폐로 가기':ok?`${vn}/6번`:`${vn}/6번  가득 찰 때까지 기다리자`); } else if(v.need){ if(vn>=v.need) return vrGo(vi+1); if(v.act()) vn++; ding(true); vrPanel(vn>=v.need?v.done:`${vn}/${v.need}번`); } else if(v.hold){ if(vn>=4) return vrGo(0); lung.br.hold=true; } else vrGo(vi+1); }
 function vrUp(){ if(VL[vi].hold&&lung) lung.br.hold=false; }
 function vrTick(){ const v=VL[vi]; if(!v.hold) return; if(lung.handTick()){ vn++; ding(true); vrPanel(vn>=4?'잘했어! 방아쇠: 처음으로':`${vn}/4번`); } }
 [0,1].forEach(i=>{ const c=renderer.xr.getController(i); c.addEventListener('selectstart',vrDown); c.addEventListener('selectend',vrUp); const m=new THREE.Mesh(new THREE.SphereGeometry(.035,14,10),new THREE.MeshBasicMaterial({color:0xffe27a})); c.add(m); rig.add(c); });
 let saved=null;
-async function enterVR(){ audio(); try{ const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']}); $('#intro').hidden=true; G.run=false; const L0=stage; show('lung'); VL=[...VR.map(v=>({...v,s:'heart'})),...lung.vr.map(v=>({...v,s:'lung'}))]; lung.idle(); show(L0); ST.forEach(x=>x.g.visible=false); panel.visible=true; cam.rotation.set(0,0,0); await renderer.xr.setSession(s); vrGo(0);
+async function enterVR(){ audio(); try{ const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','hand-tracking']}); $('#intro').hidden=true; G.run=false; vrInit(); ST.forEach(x=>x.g.visible=false); panel.visible=true; cam.rotation.set(0,0,0); await renderer.xr.setSession(s); vrGo(0);
    s.addEventListener('end',()=>{ panel.visible=false; home(); }); }catch(e){ $('#vrmsg').textContent='VR을 열지 못했어요. 퀘스트 브라우저에서 다시 눌러 주세요.'; } }
 if(navigator.xr) navigator.xr.isSessionSupported('immersive-vr').then(ok=>{ if(ok) $('#vr').hidden=false; }).catch(()=>{});
 $('#vr').onclick=enterVR;
@@ -179,9 +182,9 @@ addEventListener('resize',size); size(); idle();
 let last=0,acc=0,fr=0,T=0;
 function frame(now){ const dt=Math.min(.05,(now-last)/1000||0); last=now; T+=dt; tick(dt); renderer.render(scene,cam);
   if(!renderer.xr.isPresenting&&!document.hidden){ acc+=dt; fr++; if(acc>3){ if(fr/acc<30&&pr>.6){ pr=Math.max(.6,pr*.8); renderer.setPixelRatio(pr); size(); } acc=fr=0; } } }
-function tick(dt){ if(stage==='lung'){ if(!renderer.xr.isPresenting) walk(dt); lung.tick(dt,T); if(renderer.xr.isPresenting) vrTick(); return; } const sq=stepBeat(dt); if(!renderer.xr.isPresenting) walk(dt); moveCells(dt,sq,T); lamp.intensity=22+beat.s*12; ST.forEach(s=>s.b.visible=Math.hypot(rig.position.x-s.x,rig.position.z-s.z)>1.8);
+function tick(dt){ if(cur()){ if(!renderer.xr.isPresenting) walk(dt); cur().tick(dt,T); if(renderer.xr.isPresenting) vrTick(); return; } const sq=stepBeat(dt); if(!renderer.xr.isPresenting) walk(dt); moveCells(dt,sq,T); lamp.intensity=22+beat.s*12; ST.forEach(s=>s.b.visible=Math.hypot(rig.position.x-s.x,rig.position.z-s.z)>1.8);
   if(G.step===2&&G.run){ $('#fill i').style.width=beat.fill*100+'%'; $('#fill').classList.toggle('full',beat.fill>=.92); $('#pumpb').classList.toggle('full',beat.fill>=.92); }
   if(!$('#speed').hidden) $('#hb').style.transform=`scale(${1+beat.s*.35})`; }
 for(let i=0;i<60;i++){ T+=.05; stepBeat(.05); moveCells(.05,beat.sq>0,T); }
 renderer.setAnimationLoop(frame);
-if(location.hash==='#test') window.T_={G,rig,look,beat,setStep,pump,tick,start,vrGo,panel,vrDown,vrUp,vrTick,play,show,home,L:()=>lung,stage:()=>stage,vrInit:()=>{show('lung');VL=[...VR.map(v=>({...v,s:'heart'})),...lung.vr.map(v=>({...v,s:'lung'}))];},render:()=>renderer.render(scene,cam),stop:()=>renderer.setAnimationLoop(null),info:renderer.info,vi:()=>vi,key};
+if(location.hash==='#test') window.T_={G,rig,look,beat,setStep,pump,tick,start,vrGo,panel,vrDown,vrUp,vrTick,play,show,home,L:()=>lung,stage:()=>stage,vrInit,mod,render:()=>renderer.render(scene,cam),stop:()=>renderer.setAnimationLoop(null),info:renderer.info,vi:()=>vi,key};

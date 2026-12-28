@@ -20,7 +20,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}button.q{backgrou
 #air{height:26px;border-radius:13px;background:#5a3038;overflow:hidden}#air i{display:block;height:100%;width:0;background:#4fc3ff}#air.full i{background:#8ff0b0}#brb{font-size:20px;padding:17px;touch-action:none}
 #fade{position:fixed;inset:0;display:grid;place-items:center;background:#ffd3c4;color:#5a1a22;font-size:clamp(22px,4vw,40px);font-weight:800;opacity:0;pointer-events:none;transition:opacity .7s;text-align:center;padding:20px}#fade.on{opacity:1}
 #fill{height:26px;border-radius:13px;background:#6b2430;overflow:hidden}#fill i{display:block;height:100%;width:0;background:#e0394c}#fill.full i{background:#8ff0b0}
-#pumpb{font-size:21px;padding:17px;background:#8b4a52;color:#fff}#pumpb.full{background:#ffe27a;color:#3a0710}
+#pumpb,#sprb{font-size:21px;padding:17px;background:#8b4a52;color:#fff}#pumpb.full,#sprb.full{background:#ffe27a;color:#3a0710}
 #speed .r{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}#speed [aria-pressed=false]{background:#6b2430;color:#fff}#hb{width:34px;height:34px;margin:auto}
 #msg{position:fixed;left:50%;top:32%;transform:translateX(-50%);font-size:clamp(20px,3vw,30px);font-weight:800;text-align:center;width:90vw;opacity:0;transition:opacity .2s;pointer-events:none;text-shadow:0 2px 10px #3a0710}#msg.on{opacity:1}
 #joy{position:fixed;left:20px;bottom:24px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.4);touch-action:none;display:none}#joy i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#ffe27a}
@@ -31,8 +31,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}button.q{backgrou
 <div id="hud" hidden><div id="top"><div id="mbox"><div id="mission"></div><div id="dots" aria-hidden="true"></div></div><div id="tb"><button id="home" class="q">처음으로</button><button id="snd" class="q">소리 끄기</button></div></div><div id="msg" role="status"></div><div id="joy" aria-label="움직이기"><i></i></div>
 <div id="pump" class="dock" hidden><div>심장 속 혈액 · 온몸으로 보낸 횟수 <b id="pc"></b></div><div id="fill"><i></i></div><button id="pumpb">오므리기 (스페이스바)</button></div>
 <div id="speed" class="dock" hidden><svg id="hb" viewBox="0 0 32 32" aria-hidden="true"><path fill="#ff6b7c" d="M16 29C4 20 2 14 2 10a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 4-2 10-14 19z"/></svg><div id="bpm"></div><div class="r"><button id="rest">쉴 때</button><button id="run">달릴 때</button><button id="toq" hidden>문제 풀기</button></div></div>
+<div id="digest" class="dock" hidden><div>분해한 음식물 <b id="dc"></b></div><div id="dt"></div><button id="sprb">소화액 뿌리기 (스페이스바)</button></div>
 <div id="breath" class="dock" hidden><div>폐 속 공기 · 크게 숨 쉰 횟수 <b id="bc"></b></div><div id="air"><i></i></div><button id="brb"></button></div>
 <div id="card" hidden><h2></h2><div class="b"></div><button class="go"></button></div></div>
 <div id="fade" role="status"></div>
-<div id="intro"><h1>몸속 탐험대</h1><p>몸이 아주 작아졌어. 어디부터 들어가 볼까?</p><p>움직이기: W A S D 또는 화살표 · 둘러보기: 화면을 누른 채 끌기</p><div class="r"><button id="start">1 심장</button><button id="start2">2 폐</button><button id="vr" class="q" hidden>퀘스트로 보기 (VR)</button></div><div id="vrmsg" role="status"></div></div>
+<div id="intro"><h1>몸속 탐험대</h1><p>몸이 아주 작아졌어. 어디부터 들어가 볼까?</p><p>움직이기: W A S D 또는 화살표 · 둘러보기: 화면을 누른 채 끌기</p><div class="r"><button id="start0">1 작은창자</button><button id="start">2 심장</button><button id="start2">3 폐</button><button id="vr" class="q" hidden>퀘스트로 보기 (VR)</button></div><div id="vrmsg" role="status"></div></div>
 <script>/*JS*/</script></body></html>
